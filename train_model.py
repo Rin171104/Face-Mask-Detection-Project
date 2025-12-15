@@ -2,7 +2,7 @@ import torch.optim
 from dataset_facemask import FaceMark_Dataset
 from model_cnn import SimpleCNN
 from torch.utils.data import DataLoader
-from torchvision.transforms import ToTensor, Compose, Resize
+from torchvision.transforms import ToTensor, Compose, Resize, RandomAffine, ColorJitter
 import torch.nn as nn
 from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
 from argparse import ArgumentParser
@@ -58,12 +58,28 @@ def get_args():
 if __name__ == '__main__':
     args = get_args()
 
-    transform = Compose([
+    train_transform = Compose([
+        RandomAffine(
+            degrees=(-5, 5),
+            translate=(0.15, 0.15),
+            scale=(0.85, 1.15),
+            shear=10
+        ),
+        ColorJitter(
+            brightness=0.5,
+            contrast=0.5,
+            saturation=0.25,
+            hue=0.05
+        ),
+        Resize((args.image_size, args.image_size)),
+        ToTensor(),
+    ])
+    test_transform = Compose([
         Resize((args.image_size, args.image_size)),
         ToTensor(),
     ])
 
-    train_dataset = FaceMark_Dataset(root=args.root, train=True, transform=transform)
+    train_dataset = FaceMark_Dataset(root=args.root, train=True, transform=train_transform)
     train_dataloader = DataLoader(
         dataset=train_dataset,
         batch_size=args.batch_size,
@@ -72,7 +88,7 @@ if __name__ == '__main__':
         drop_last=True
     )
 
-    test_dataset = FaceMark_Dataset(root=args.root, train=False, transform=transform)
+    test_dataset = FaceMark_Dataset(root=args.root, train=False, transform=test_transform)
     test_dataloader = DataLoader(
         dataset=test_dataset,
         batch_size=args.batch_size,
